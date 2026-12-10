@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark"><meta name="theme-color" content="#17233d">
+<title>Attendify — RFID Attendance</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="login" class="landing-wrap">
+  <header class="landing-top">
+    <div class="brand"><span class="brand-mark sm" aria-hidden="true">A</span><strong>Attendify</strong></div>
+    <nav class="landing-links" aria-label="Page sections"><a href="#how">How it works</a><a href="#timetable">Timetable</a><a href="#signals">Reader signals</a><a href="#roles">Who uses it</a></nav>
+    <button type="button" class="secondary theme-button" id="themeToggleLanding">Use dark mode</button>
+  </header>
+  <main class="landing-grid">
+    <section class="landing-copy">
+      <span class="eyebrow">RFID ATTENDANCE MANAGEMENT</span>
+      <h1>Tap your ID. The reader already knows which class it is.</h1>
+      <p>Attendify checks the clock against the class timetable, files each tap under the right class, and tells the student with a light and a sound. No one has to open the app first.</p>
+      <div class="landing-points"><span>Classes switch automatically by schedule</span><span>Works offline and syncs when the network returns</span><span>Students see their own attendance by day and month</span></div>
+    </section>
+    <section class="login-card" id="signin">
+      <div class="brand-mark" aria-hidden="true">A</div>
+      <div id="signInPanel">
+        <h2>Welcome back</h2><p class="muted">Sign in to your Attendify account.</p>
+        <form id="loginForm">
+          <label>Username / Student ID<input id="username" required autocomplete="username"></label>
+          <label>Password<span class="input-group"><input id="password" type="password" required autocomplete="current-password"><button class="secondary reveal-password" type="button" data-toggle-password="password" aria-label="Show password">Show</button></span></label>
+          <button class="block">Sign in</button><p id="loginError" class="error" role="alert"></p>
+        </form>
+        <p class="register-prompt">New student? <button type="button" class="text-button" id="showStudentRegister">Create a student account</button></p>
+      </div>
+      <div id="studentRegisterPanel" class="hidden">
+        <h2>Student registration</h2><p class="muted">Create your student portal account. Your RFID card must be assigned by the administrator.</p>
+        <form id="studentRegisterForm">
+          <label>Student ID number<input name="student_no" required maxlength="50" autocomplete="username"></label>
+          <label>Full name<input name="full_name" required maxlength="160" autocomplete="name"></label>
+          <label>Year level<select name="year_level" required><option value="">Select year level</option><option>1st Year</option><option>2nd Year</option><option>3rd Year</option><option>4th Year</option><option>5th Year</option><option>Other</option></select></label>
+          <label>Password (at least 10 characters)<span class="input-group"><input id="registerPassword" name="password" type="password" minlength="10" required autocomplete="new-password"><button class="secondary reveal-password" type="button" data-toggle-password="registerPassword">Show</button></span></label>
+          <label>Confirm password<span class="input-group"><input id="registerPasswordConfirm" name="confirm_password" type="password" minlength="10" required autocomplete="new-password"><button class="secondary reveal-password" type="button" data-toggle-password="registerPasswordConfirm" aria-label="Show password">Show</button></span></label>
+          <button class="block">Create account</button><p id="studentRegisterError" class="error" role="alert"></p>
+        </form>
+        <p class="register-prompt">Already registered? <button type="button" class="text-button" id="backToSignIn">Back to sign in</button></p>
+      </div>
+    </section>
+  </main>
+
+  <section class="land-section" id="how">
+    <div class="land-head"><h2>One tap, four steps</h2><p class="muted">Nothing to select on the reader. Everything below happens in a second or two.</p></div>
+    <ol class="steps">
+      <li><b>Tap the card.</b><span>The RC522 reader on the ESP32 reads the card’s unique ID.</span></li>
+      <li><b>The reader checks the time.</b><span>It compares its clock with the timetable and decides whether any class is in session. Taps up to 15 minutes before the start count for that class.</span></li>
+      <li><b>The server files it.</b><span>It finds the class this student is enrolled in that is in session, and records on time, late or absent from that class’s rules.</span></li>
+      <li><b>The reader answers.</b><span>An LED colour and a buzzer pattern tell the student the result. If the network is down, the tap is saved on the device and sent later.</span></li>
+    </ol>
+  </section>
+
+  <section class="land-section" id="timetable">
+    <div class="land-head"><h2>Classes switch on their own</h2><p class="muted" id="ttNote">Example timetable for a Friday. Your administrator sets the real one in the app.</p></div>
+    <div class="tt" id="ttList" aria-live="polite"></div>
+  </section>
+
+  <section class="land-section" id="signals">
+    <div class="land-head"><h2>What the reader says</h2><p class="muted">Every result has its own light and its own buzzer pattern.</p></div>
+    <div class="table-wrap"><table class="signal-table">
+      <thead><tr><th>Result</th><th>Light</th><th>Buzzer</th></tr></thead>
+      <tbody>
+        <tr><td>On time</td><td><i class="dot g"></i>Green</td><td>Two short rising beeps</td></tr>
+        <tr><td>Late</td><td><i class="dot b"></i>Blue</td><td>Two medium, lower beeps</td></tr>
+        <tr><td>Absent (tapped after the cutoff)</td><td><i class="dot r"></i>Red</td><td>Two long, low beeps</td></tr>
+        <tr><td>Excused</td><td><i class="dot b"></i>Blue</td><td>Two quick beeps, then one long high beep</td></tr>
+        <tr><td>Already tapped</td><td><i class="dot r"></i>Red</td><td>One short beep</td></tr>
+        <tr><td>Card not registered</td><td><i class="dot r"></i>Red</td><td>Three short high beeps</td></tr>
+        <tr><td>No class in session for this student</td><td><i class="dot r"></i>Red</td><td>High tone sliding down to a low tone</td></tr>
+        <tr><td>Saved offline</td><td><i class="dot g"></i>Green</td><td>One long beep, one short beep</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="land-section" id="roles">
+    <div class="land-head"><h2>Who uses it</h2></div>
+    <div class="roles">
+      <div><h3>Students</h3><p>Create an account with your ID number, name and year level. Check your attendance for any day or month. Your RFID card is assigned in person by the administrator.</p></div>
+      <div><h3>Instructors</h3><p>Add students one by one or from an Excel or CSV list (IDNO, Names, YrLevel). Excuse absences, and export an attendance sheet with absences marked in red.</p></div>
+      <div><h3>Administrators</h3><p>Set up departments, courses, sections and classes, assign instructors to sections with their days and time, register RFID cards and watch the reader’s live status.</p></div>
+    </div>
+  </section>
+
+  <footer class="landing-footer">Attendify · RFID Attendance System</footer>
+</div>
+
+<div id="app" class="layout hidden">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark sm" aria-hidden="true">A</span><h2>Attendify</h2></div>
+    <p id="who"></p><nav id="nav"></nav><button id="logout" class="secondary">Log out</button>
+  </aside>
+  <main class="main">
+    <header><div><h1 id="pageTitle">Dashboard</h1><p id="subtitle">Attendance overview</p></div>
+      <div class="header-actions"><div id="statusChip" class="chips"></div><select id="classSelect" aria-label="Active class"></select><button type="button" class="secondary theme-button" id="themeToggleApp">Dark mode</button></div>
+    </header>
+    <section id="content"></section>
+  </main>
+</div>
+<script src="app.js"></script><script src="scanner.js"></script>
+</body></html>

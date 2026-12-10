@@ -1,0 +1,8 @@
+ATTENDIFY LED WIRING UPDATE
+
+Yellow separate LED: D33, active HIGH, on while firmware runs. Use a 220-330 ohm series resistor.
+RGB module: R=D26, G=D27, B=D32, common cathode=GND (assuming common-cathode module). Use current limiting per channel unless already built into the module.
+The RGB blue channel is no longer used as the power-on lamp; it remains available for ready/status feedback.
+RC522 remains on D21/D18/D23/D19/D22 and 3.3V. Buzzer remains D25.
+
+Disconnect USB before changing wiring. This update was syntax-reviewed but not compiled/flashed on physical hardware.
